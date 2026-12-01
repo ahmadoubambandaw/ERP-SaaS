@@ -254,6 +254,50 @@ export function generateInvoicePdf(inv: PdfInvoice, fallbackOrgName?: string) {
   buildInvoiceDoc(inv, fallbackOrgName).save(`${inv.number}.pdf`);
 }
 
+/**
+ * Ouvre la boîte d'impression avec la facture (même rendu que le PDF).
+ * Ordinateur : impression directe via un iframe caché.
+ * Téléphone/tablette (impression d'iframe peu fiable) : ouvre le PDF dans un
+ * nouvel onglet, d'où l'utilisateur imprime ou partage.
+ */
+export function printInvoicePdf(inv: PdfInvoice, fallbackOrgName?: string) {
+  const doc = buildInvoiceDoc(inv, fallbackOrgName);
+  doc.autoPrint();
+  const url = doc.output('bloburl') as unknown as string;
+
+  const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+  if (isMobile) {
+    window.open(url, '_blank');
+    return;
+  }
+
+  const iframe = document.createElement('iframe');
+  iframe.style.position = 'fixed';
+  iframe.style.right = '0';
+  iframe.style.bottom = '0';
+  iframe.style.width = '0';
+  iframe.style.height = '0';
+  iframe.style.border = '0';
+  iframe.src = url;
+  iframe.onload = () => {
+    setTimeout(() => {
+      try {
+        iframe.contentWindow?.focus();
+        iframe.contentWindow?.print();
+      } catch {
+        // Navigateur qui bloque l'impression de l'iframe : repli sur un onglet
+        window.open(url, '_blank');
+      }
+    }, 100);
+  };
+  document.body.appendChild(iframe);
+  // Nettoyage différé : la boîte d'impression peut rester ouverte longtemps
+  setTimeout(() => {
+    if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
+    URL.revokeObjectURL(url);
+  }, 5 * 60 * 1000);
+}
+
 /** Base64 payload (no data: prefix) for email attachments. */
 export function getInvoicePdfBase64(inv: PdfInvoice, fallbackOrgName?: string): string {
   return buildInvoiceDoc(inv, fallbackOrgName).output('datauristring').split(',')[1];
