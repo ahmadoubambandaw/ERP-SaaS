@@ -1,11 +1,11 @@
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
-import { ArrowLeft, Send, Trash2, Plus, CreditCard, Loader2, Download, Mail, MessageCircle, Pencil } from 'lucide-react';
+import { ArrowLeft, Send, Trash2, Plus, CreditCard, Loader2, Download, Mail, MessageCircle, Pencil, Printer } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useState } from 'react';
 import { invoicingService } from '../../services/api';
-import { generateInvoicePdf, getInvoicePdfBase64, getInvoicePdfBlob } from '../../utils/invoicePdf';
+import { generateInvoicePdf, getInvoicePdfBase64, getInvoicePdfBlob, printInvoicePdf } from '../../utils/invoicePdf';
 import { getApiError } from '../../utils/apiError';
 import { formatCurrency, formatDate } from '../../utils/format';
 import { useAuthStore } from '../../store/auth.store';
@@ -228,12 +228,18 @@ export default function InvoiceDetailPage() {
             <p className="text-gray-500 text-sm mt-0.5">{inv.customer.name}</p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={() => generateInvoicePdf(inv, organization?.name)}
             className="btn-secondary flex items-center gap-2"
           >
             <Download className="w-4 h-4" /> PDF
+          </button>
+          <button
+            onClick={() => printInvoicePdf(inv, organization?.name)}
+            className="btn-secondary flex items-center gap-2"
+          >
+            <Printer className="w-4 h-4" /> Imprimer
           </button>
           {isEditable && (
             <button
