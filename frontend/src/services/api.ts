@@ -38,7 +38,11 @@ api.interceptors.response.use(
       toast(msg || 'Fonctionnalité réservée à un plan supérieur', { icon: '🔒' });
       return Promise.reject(error);
     }
-    if (error.response?.status === 401 && !original._retry) {
+    // Les routes d'auth (login, register, refresh) renvoient 401 pour de mauvais
+    // identifiants : ne pas tenter de refresh ni rediriger, sinon la page se
+    // recharge et le message d'erreur n'est jamais affiché.
+    const isAuthRoute = /\/auth\/(login|register|refresh)$/.test(original?.url || '');
+    if (error.response?.status === 401 && !original._retry && !isAuthRoute) {
       if (isRefreshing) {
         return new Promise((resolve, reject) => {
           failedQueue.push({ resolve, reject });
